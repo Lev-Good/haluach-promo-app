@@ -241,12 +241,12 @@ export function CoinCatcherGame({
               </p>
             </div>
 
-            {/* Zusha Cheerleader */}
-            <div className="flex items-center gap-3.5 self-stretch rounded-2xl border-2 border-amber-300/80 bg-amber-50/70 px-4 py-3 shadow-sm lg:max-w-sm lg:self-auto">
+            {/* Zusha Cheerleader with Waving GIF seamlessly on pure white */}
+            <div className="flex items-center gap-3.5 self-stretch rounded-2xl border-2 border-amber-300 bg-white px-4 py-2.5 shadow-sm lg:max-w-md lg:self-auto">
               <SmartImage
-                src={ASSETS.zusha}
-                alt="זושא מעודד במשחק ההדגמה"
-                className={`h-16 w-16 shrink-0 object-contain sm:h-20 sm:w-20 ${zushaHop ? 'animate-zusha-hop' : ''}`}
+                src={ASSETS.zushaWavingGif}
+                alt="זושא מנופף ומעודד במשחק ההדגמה"
+                className={`h-20 w-24 shrink-0 object-contain ${zushaHop ? 'animate-zusha-hop' : ''}`}
               />
               <p
                 role="status"

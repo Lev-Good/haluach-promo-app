@@ -103,14 +103,6 @@ export default function App() {
           onCelebrate={handleCelebrate}
         />
 
-        <CoinCatcherGame
-          currencyName={settings.currency_name}
-          channelUrl={channelUrl}
-          onCelebrate={handleCelebrate}
-        />
-
-        <PrizePodium prizes={settings.prizes} onCelebrate={handleCelebrate} />
-
         <CampaignRules
           currencyName={settings.currency_name}
           referralReward={settings.referral_reward}
@@ -120,6 +112,14 @@ export default function App() {
           channelUrl={channelUrl}
           onCelebrate={handleCelebrate}
         />
+
+        <CoinCatcherGame
+          currencyName={settings.currency_name}
+          channelUrl={channelUrl}
+          onCelebrate={handleCelebrate}
+        />
+
+        <PrizePodium prizes={settings.prizes} onCelebrate={handleCelebrate} />
 
         <LeaderboardSection
           topCoins={top_coins}

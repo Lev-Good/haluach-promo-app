@@ -149,9 +149,9 @@ export function LeaderboardSection({
             ) : entries.length === 0 ? (
               <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
                 <SmartImage
-                  src={ASSETS.zusha}
-                  alt="זושא מזמין לכבוש את המקום הראשון"
-                  className="animate-zusha-float h-30 w-30 object-contain"
+                  src={ASSETS.zushaTrophyGif}
+                  alt="זושא מניף גביע ומזמין לכבוש את המקום הראשון"
+                  className="h-36 w-auto object-contain drop-shadow-md"
                 />
                 <h3 className="mt-4 text-2xl font-extrabold text-slate-900 sm:text-3xl">
                   המקום הראשון פנוי!

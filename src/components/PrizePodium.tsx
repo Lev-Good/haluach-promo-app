@@ -30,19 +30,34 @@ export function PrizePodium({ prizes, onCelebrate }: PrizePodiumProps) {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="rounded-[2rem] border border-white/25 bg-white/95 p-6 shadow-2xl backdrop-blur-md sm:p-10 lg:p-12">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-base font-extrabold text-[#0343aa] sm:text-lg">
-              פודיום הזוכים
-            </p>
-            <h2
-              id="prizes-heading"
-              className="text-balance mt-1 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl"
+          <div className="mx-auto flex max-w-3xl flex-col items-center justify-center gap-4 text-center sm:flex-row sm:text-right">
+            <button
+              type="button"
+              onClick={() => handleTrophyTap(1, 0.5)}
+              aria-label="זושא מניף את גביע המבצע"
+              className="shrink-0 cursor-pointer rounded-2xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-500"
             >
-              3 הפרסים הגדולים
-            </h2>
-            <p className="mt-2.5 text-lg font-bold text-slate-600 sm:text-xl">
-              מובילי האסימונים עולים לפודיום וזוכים!
-            </p>
+              <SmartImage
+                src={ASSETS.zushaTrophyGif}
+                alt="זושא מניף את הגביע הזהוב"
+                className="h-36 w-auto object-contain drop-shadow-[0_14px_24px_rgba(217,119,6,0.28)] sm:h-44"
+              />
+            </button>
+
+            <div>
+              <p className="text-base font-extrabold text-[#0343aa] sm:text-lg">
+                פודיום הזוכים
+              </p>
+              <h2
+                id="prizes-heading"
+                className="text-balance mt-1 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl"
+              >
+                3 הפרסים הגדולים
+              </h2>
+              <p className="mt-2 text-lg font-bold text-slate-600 sm:text-xl">
+                יותר אסימונים = יותר אחוזי זכייה!
+              </p>
+            </div>
           </div>
 
           {/* 3D Architectural Podium Stage */}
