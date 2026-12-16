@@ -28,16 +28,16 @@ interface CatchEffect {
 type GamePhase = 'idle' | 'playing' | 'finished';
 
 const ROUND_SECONDS = 30;
-const MAX_VISIBLE_COINS = 7;
+const MAX_VISIBLE_COINS = 8;
 
 const SPARKLE_VECTORS = [
-  { tx: '-38px', ty: '-34px' },
-  { tx: '38px', ty: '-32px' },
-  { tx: '-44px', ty: '14px' },
-  { tx: '44px', ty: '16px' },
-  { tx: '0px', ty: '-48px' },
-  { tx: '-20px', ty: '36px' },
-  { tx: '22px', ty: '34px' },
+  { tx: '-44px', ty: '-38px' },
+  { tx: '44px', ty: '-36px' },
+  { tx: '-50px', ty: '16px' },
+  { tx: '50px', ty: '18px' },
+  { tx: '0px', ty: '-54px' },
+  { tx: '-24px', ty: '42px' },
+  { tx: '26px', ty: '40px' },
 ];
 
 export function CoinCatcherGame({
@@ -48,6 +48,8 @@ export function CoinCatcherGame({
   const [phase, setPhase] = useState<GamePhase>('idle');
   const [score, setScore] = useState(0);
   const [caughtCount, setCaughtCount] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [walletBump, setWalletBump] = useState(false);
   const [bestScore, setBestScore] = useState<number>(() => {
     try {
       const saved = window.localStorage.getItem('haluach_demo_best');
@@ -59,14 +61,13 @@ export function CoinCatcherGame({
   const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS);
   const [coins, setCoins] = useState<ActiveCoin[]>([]);
   const [effects, setEffects] = useState<CatchEffect[]>([]);
-  const [zushaLine, setZushaLine] = useState(
-    'לחצו על הכפתור ותראו איך מטבעות 10, 20 ו-50 קופצים מכל כיוון!'
-  );
+  const [zushaLine, setZushaLine] = useState('לחצו ותפסו מטבעות 10, 20 ו-50!');
   const [zushaHop, setZushaHop] = useState(false);
 
   const nextIdRef = useRef(1);
   const scoreRef = useRef(0);
   const bestScoreRef = useRef(bestScore);
+  const lastCatchMsRef = useRef(0);
 
   const spawnCoins = useCallback((count: number) => {
     const now = Date.now();
@@ -79,8 +80,7 @@ export function CoinCatcherGame({
       const created: ActiveCoin[] = [];
       for (let i = 0; i < toCreate; i++) {
         const value = pickRandomCoinValue(Math.random());
-        const lifespan = value === 50 ? 2500 : value === 20 ? 3100 : 3600;
-        // Keep well inside arena bounds so nothing clips on mobile or desktop
+        const lifespan = value === 50 ? 2600 : value === 20 ? 3200 : 3700;
         const xPercent = 13 + Math.random() * 74;
         const yPercent = 18 + Math.random() * 64;
         created.push({
@@ -103,18 +103,18 @@ export function CoinCatcherGame({
 
   const startRound = useCallback(() => {
     scoreRef.current = 0;
+    lastCatchMsRef.current = 0;
     setScore(0);
     setCaughtCount(0);
+    setCombo(0);
     setTimeLeft(ROUND_SECONDS);
     setCoins([]);
     setEffects([]);
     setPhase('playing');
-    triggerZushaBounce('יאללה, הזמן רץ! תפסו כמה שיותר מטבעות של 50!');
-    // Immediately burst 4 coins so the user gets instant tactile gratification
-    window.setTimeout(() => spawnCoins(4), 40);
+    triggerZushaBounce('קדימה! תפסו את המטבעות!');
+    window.setTimeout(() => spawnCoins(5), 40);
   }, [spawnCoins, triggerZushaBounce]);
 
-  // Countdown & spawner while playing
   useEffect(() => {
     if (phase !== 'playing') return;
 
@@ -135,10 +135,10 @@ export function CoinCatcherGame({
           }
           setZushaLine(
             finalScore >= 200
-              ? `אלוף אמיתי! אספת ${finalScore} ${currencyName} בהדגמה — בוא לקחת את זה על אמת בערוץ!`
-              : `איזה כיף! צברת ${finalScore} ${currencyName} בהדגמה — רוצה לנסות לשבור שיא?`
+              ? `אלוף! ${finalScore} ${currencyName} ב-30 שניות!`
+              : `מעולה! ${finalScore} ${currencyName} בהדגמה!`
           );
-          onCelebrate(0.5, 0.45, 90);
+          onCelebrate(0.5, 0.45, 95);
           return 0;
         }
         return prev - 1;
@@ -147,12 +147,12 @@ export function CoinCatcherGame({
 
     const spawnerInterval = window.setInterval(() => {
       spawnCoins(2);
-    }, 820);
+    }, 760);
 
     const cleanupInterval = window.setInterval(() => {
       const now = Date.now();
       setCoins((prev) => prev.filter((c) => c.expiresAt > now));
-    }, 350);
+    }, 320);
 
     return () => {
       window.clearInterval(timerInterval);
@@ -164,10 +164,19 @@ export function CoinCatcherGame({
   const handleCatchCoin = (coin: ActiveCoin) => {
     setCoins((prev) => prev.filter((c) => c.id !== coin.id));
 
+    const now = Date.now();
+    const isStreak = now - lastCatchMsRef.current < 1900;
+    lastCatchMsRef.current = now;
+    const nextCombo = isStreak ? combo + 1 : 1;
+    setCombo(nextCombo);
+
     const updatedScore = scoreRef.current + coin.value;
     scoreRef.current = updatedScore;
     setScore(updatedScore);
     setCaughtCount((prev) => prev + 1);
+
+    setWalletBump(true);
+    window.setTimeout(() => setWalletBump(false), 320);
 
     const effectId = nextIdRef.current++;
     setEffects((prev) => [
@@ -184,12 +193,14 @@ export function CoinCatcherGame({
     }, 850);
 
     if (coin.value === 50) {
-      triggerZushaBounce('בינגו!! תפסת מטבע זהב של 50 אסימונים!');
-      onCelebrate(0.5, 0.5, 32);
+      triggerZushaBounce('בינגו! +50 זהב!');
+      onCelebrate(0.5, 0.5, 42);
+    } else if (nextCombo >= 3) {
+      triggerZushaBounce(`רצף מטורף x${nextCombo}!`);
     } else if (coin.value === 20) {
-      setZushaLine('יפה מאוד! +20 לארנק ההדגמה — המשך ככה!');
+      setZushaLine('יפה! +20 לארנק!');
     } else {
-      setZushaLine('תפיסה זריזה! עוד +10 בכיס!');
+      setZushaLine('תפיסה! +10!');
     }
   };
 
@@ -198,8 +209,9 @@ export function CoinCatcherGame({
       startRound();
       return;
     }
-    spawnCoins(4);
-    triggerZushaBounce('מטר מטבעות מיוחד! תפסו מהר לפני שייעלמו!');
+    spawnCoins(5);
+    triggerZushaBounce('מטר מטבעות! תפסו מהר!');
+    onCelebrate(0.5, 0.45, 28);
   };
 
   const progressPercent = Math.round((timeLeft / ROUND_SECONDS) * 100);
@@ -207,304 +219,310 @@ export function CoinCatcherGame({
   return (
     <section
       id="mini-game"
-      className="relative scroll-mt-20 bg-slate-50 py-16 sm:py-20"
+      className="relative scroll-mt-20 py-14 sm:py-20"
       aria-labelledby="mini-game-heading"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        {/* Section Header with Zusha Live Commentary */}
-        <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
-          <div className="max-w-2xl">
-            <p className="text-sm font-bold text-[#0343aa]">
-              התנסות חיה · בדיוק כמו בערוץ הלוח
-            </p>
-            <h2
-              id="mini-game-heading"
-              className="text-balance mt-1.5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl"
-            >
-              נסה לתפוס מטבעות עכשיו!
-            </h2>
-            <p className="mt-2.5 text-base text-slate-600">
-              בערוץ הלוח נוחתים בהפתעה מטבעות של 10, 20 ו-50 {currencyName} ל-30 שניות בלבד.
-              הרגישו בעצמכם את האקשן במשחק ההדגמה שלנו!
-            </p>
+        <div className="rounded-[2rem] border border-white/25 bg-white/95 p-6 shadow-2xl backdrop-blur-md sm:p-10">
+          {/* Punchy Header + Zusha Live Companion */}
+          <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-center">
+            <div>
+              <p className="text-base font-extrabold text-[#0343aa] sm:text-lg">
+                משחק הדגמה חי
+              </p>
+              <h2
+                id="mini-game-heading"
+                className="text-balance mt-1 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl"
+              >
+                תפסו מטבעות עכשיו!
+              </h2>
+              <p className="mt-2 text-lg font-bold text-slate-600 sm:text-xl">
+                מטבעות 10, 20 ו-50 · 30 שניות אקשן
+              </p>
+            </div>
+
+            {/* Zusha Cheerleader */}
+            <div className="flex items-center gap-3.5 self-stretch rounded-2xl border-2 border-amber-300/80 bg-amber-50/70 px-4 py-3 shadow-sm lg:max-w-sm lg:self-auto">
+              <SmartImage
+                src={ASSETS.zusha}
+                alt="זושא מעודד במשחק ההדגמה"
+                className={`h-16 w-16 shrink-0 object-contain sm:h-20 sm:w-20 ${zushaHop ? 'animate-zusha-hop' : ''}`}
+              />
+              <p
+                role="status"
+                aria-live="polite"
+                className="text-base font-extrabold leading-snug text-blue-950 sm:text-lg"
+              >
+                {zushaLine}
+              </p>
+            </div>
           </div>
 
-          {/* Zusha Cheerleader Companion */}
-          <div className="flex items-center gap-3 self-stretch rounded-2xl border border-blue-100 bg-white p-3.5 shadow-sm lg:max-w-md lg:self-auto">
-            <SmartImage
-              src={ASSETS.zusha}
-              alt="זושא מעודד במשחק ההדגמה"
-              className={`h-16 w-16 shrink-0 object-contain ${zushaHop ? 'animate-zusha-hop' : ''}`}
-            />
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-sm font-bold leading-snug text-blue-950"
-            >
-              {zushaLine}
-            </p>
-          </div>
-        </div>
-
-        {/* Game Console Frame */}
-        <div className="mt-8 overflow-hidden rounded-3xl border border-blue-900/15 bg-gradient-to-b from-[#0343aa] via-[#023285] to-[#022159] shadow-xl">
-          {/* HUD Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 bg-[#02235c]/80 px-5 py-4 text-white sm:px-7">
-            <div className="flex flex-wrap items-center gap-5 sm:gap-8">
-              <div className="flex items-center gap-2.5">
-                <SmartImage
-                  src={ASSETS.wallet}
-                  alt="ארנק הדגמה"
-                  className="h-9 w-9 object-contain"
-                />
-                <div>
-                  <p className="text-xs font-semibold text-blue-200">ניקוד הדגמה</p>
-                  <p
-                    data-testid="demo-score"
-                    className="tabular-nums text-2xl font-extrabold leading-none text-amber-300"
-                  >
-                    {score}
-                  </p>
-                </div>
-              </div>
-
-              <div className="h-8 w-px bg-white/15" aria-hidden="true" />
-
-              <div>
-                <p className="text-xs font-semibold text-blue-200">נתפסו</p>
-                <p
-                  data-testid="demo-caught"
-                  className="tabular-nums text-xl font-bold leading-none text-white"
-                >
-                  {caughtCount}
-                </p>
-              </div>
-
-              <div className="h-8 w-px bg-white/15" aria-hidden="true" />
-
-              <div>
-                <p className="text-xs font-semibold text-blue-200">זמן נותר</p>
-                <p
-                  data-testid="demo-timer"
-                  className={`tabular-nums text-xl font-extrabold leading-none ${
-                    timeLeft <= 5 && phase === 'playing' ? 'text-amber-300' : 'text-white'
-                  }`}
-                >
-                  {timeLeft} שנ׳
-                </p>
-              </div>
-
-              {bestScore > 0 && (
-                <>
-                  <div className="hidden h-8 w-px bg-white/15 sm:block" aria-hidden="true" />
-                  <div className="hidden sm:block">
-                    <p className="text-xs font-semibold text-blue-200">שיא אישי</p>
-                    <p className="tabular-nums text-xl font-bold leading-none text-amber-200">
-                      {bestScore}
+          {/* Game Console Frame */}
+          <div className="mt-7 overflow-hidden rounded-3xl border-2 border-blue-900/20 bg-gradient-to-b from-[#0343aa] via-[#023285] to-[#021e54] shadow-xl">
+            {/* Oversized HUD Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 bg-[#021d4e]/85 px-5 py-4 text-white sm:px-7">
+              <div className="flex flex-wrap items-center gap-5 sm:gap-8">
+                <div className="flex items-center gap-3">
+                  <SmartImage
+                    src={ASSETS.wallet}
+                    alt="ארנק הדגמה"
+                    className={`h-11 w-11 object-contain ${walletBump ? 'animate-wallet-bump' : ''}`}
+                  />
+                  <div>
+                    <p className="text-sm font-bold text-blue-200">ניקוד</p>
+                    <p
+                      data-testid="demo-score"
+                      className="tabular-nums text-3xl font-extrabold leading-none text-amber-300 sm:text-4xl"
+                    >
+                      {score}
                     </p>
                   </div>
-                </>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              {phase === 'playing' && (
-                <button
-                  type="button"
-                  onClick={handleBonusShower}
-                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-400 px-3.5 py-2 text-sm font-extrabold text-blue-950 shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  <span>שחרר עוד מטבעות!</span>
-                </button>
-              )}
-              {phase !== 'idle' && (
-                <button
-                  type="button"
-                  onClick={startRound}
-                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/25 bg-white/10 px-3.5 py-2 text-sm font-bold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-                >
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  <span>משחק חדש</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Live 30s Progress Line */}
-          <div className="h-1.5 w-full bg-blue-950/80" aria-hidden="true">
-            <div
-              className="h-full bg-gradient-to-l from-yellow-300 via-amber-400 to-amber-500 transition-all duration-500"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-
-          {/* Interactive Playfield */}
-          <div
-            data-testid="coin-arena"
-            className="relative h-[340px] w-full select-none overflow-hidden sm:h-[380px]"
-          >
-            {/* Subtle radial spotlight grid inside the playfield */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(253,224,71,0.12),transparent_65%)]"
-            />
-
-            {/* Idle Start Overlay */}
-            {phase === 'idle' && (
-              <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center text-white">
-                <div className="mb-5 flex items-center justify-center gap-4">
-                  <SmartImage
-                    src={ASSETS.coin10}
-                    alt="מטבע 10 אסימונים"
-                    className="animate-coin-orbit h-14 w-14 object-contain drop-shadow-lg sm:h-16 sm:w-16"
-                  />
-                  <SmartImage
-                    src={ASSETS.coin50}
-                    alt="מטבע 50 אסימונים"
-                    className="animate-coin-orbit h-20 w-20 object-contain drop-shadow-[0_10px_22px_rgba(253,224,71,0.45)] sm:h-24 sm:w-24"
-                    style={{ animationDelay: '0.4s' }}
-                  />
-                  <SmartImage
-                    src={ASSETS.coin20}
-                    alt="מטבע 20 אסימונים"
-                    className="animate-coin-orbit h-16 w-16 object-contain drop-shadow-lg sm:h-18 sm:w-18"
-                    style={{ animationDelay: '0.8s' }}
-                  />
                 </div>
 
-                <h3 className="text-2xl font-extrabold sm:text-3xl">
-                  מוכנים ל-30 שניות של מטר מטבעות?
-                </h3>
-                <p className="mt-2 max-w-md text-sm text-blue-100 sm:text-base">
-                  הקליקו או הקישו על המטבעות לפני שייעלמו. מטבעות 50 נדירים ומהירים יותר!
-                </p>
+                <div className="h-9 w-px bg-white/15" aria-hidden="true" />
 
-                <button
-                  type="button"
-                  onClick={startRound}
-                  data-testid="start-demo-game-btn"
-                  className="mt-6 inline-flex min-h-[52px] cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-xl bg-gradient-to-l from-amber-400 via-yellow-300 to-amber-400 px-8 py-3.5 text-lg font-extrabold text-blue-950 shadow-xl shadow-amber-500/30 transition-transform duration-150 hover:-translate-y-0.5 hover:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-                  <span>נסה לתפוס מטבעות עכשיו!</span>
-                </button>
-              </div>
-            )}
-
-            {/* Active Popping Coins */}
-            {phase === 'playing' &&
-              coins.map((coin) => {
-                const sizeClass =
-                  coin.value === 50
-                    ? 'h-20 w-20 sm:h-24 sm:w-24'
-                    : coin.value === 20
-                      ? 'h-[72px] w-[72px] sm:h-20 sm:w-20'
-                      : 'h-16 w-16 sm:h-[74px] sm:w-[74px]';
-                return (
-                  <button
-                    key={coin.id}
-                    type="button"
-                    onClick={() => handleCatchCoin(coin)}
-                    data-testid={`coin-btn-${coin.value}`}
-                    aria-label={`תפוס מטבע ${coin.value} ${currencyName}`}
-                    style={{
-                      left: `${coin.xPercent}%`,
-                      top: `${coin.yPercent}%`,
-                    }}
-                    className="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 transition-transform duration-100 hover:scale-110 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                <div>
+                  <p className="text-sm font-bold text-blue-200">נתפסו</p>
+                  <p
+                    data-testid="demo-caught"
+                    className="tabular-nums text-2xl font-extrabold leading-none text-white sm:text-3xl"
                   >
-                    <div className="animate-coin-pop relative flex items-center justify-center">
-                      {coin.value === 50 && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-full bg-amber-300/35 blur-md"
-                        />
-                      )}
-                      <SmartImage
-                        src={getCoinAsset(coin.value)}
-                        alt={`מטבע ${coin.value}`}
-                        className={`relative z-10 object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.45)] ${sizeClass}`}
-                      />
+                    {caughtCount}
+                  </p>
+                </div>
+
+                <div className="h-9 w-px bg-white/15" aria-hidden="true" />
+
+                <div>
+                  <p className="text-sm font-bold text-blue-200">זמן</p>
+                  <p
+                    data-testid="demo-timer"
+                    className={`tabular-nums text-2xl font-extrabold leading-none sm:text-3xl ${
+                      timeLeft <= 5 && phase === 'playing' ? 'text-amber-300' : 'text-white'
+                    }`}
+                  >
+                    {timeLeft} שנ׳
+                  </p>
+                </div>
+
+                {combo >= 2 && phase === 'playing' && (
+                  <>
+                    <div className="h-9 w-px bg-white/15" aria-hidden="true" />
+                    <div>
+                      <p className="text-sm font-bold text-amber-200">רצף</p>
+                      <p className="tabular-nums text-2xl font-extrabold leading-none text-yellow-300 sm:text-3xl">
+                        x{combo}
+                      </p>
                     </div>
-                  </button>
-                );
-              })}
+                  </>
+                )}
 
-            {/* Catch Sparkles & Floating +Score */}
-            {effects.map((effect) => (
-              <div
-                key={effect.id}
-                aria-hidden="true"
-                style={{
-                  left: `${effect.xPercent}%`,
-                  top: `${effect.yPercent}%`,
-                }}
-                className="pointer-events-none absolute z-20"
-              >
-                {SPARKLE_VECTORS.map((vec, idx) => (
-                  <span
-                    key={idx}
-                    style={
-                      {
-                        '--tx': vec.tx,
-                        '--ty': vec.ty,
-                      } as CSSProperties
-                    }
-                    className="animate-sparkle absolute h-2.5 w-2.5 rounded-full bg-yellow-300 shadow-[0_0_8px_#fde047]"
-                  />
-                ))}
-                <span
-                  dir="ltr"
-                  className={`animate-score-float absolute left-1/2 top-0 whitespace-nowrap font-extrabold drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)] ${
-                    effect.value === 50
-                      ? 'text-3xl text-yellow-300'
-                      : effect.value === 20
-                        ? 'text-2xl text-amber-300'
-                        : 'text-xl text-white'
-                  }`}
-                >
-                  +{effect.value}
-                </span>
+                {bestScore > 0 && (
+                  <>
+                    <div className="hidden h-9 w-px bg-white/15 sm:block" aria-hidden="true" />
+                    <div className="hidden sm:block">
+                      <p className="text-sm font-bold text-blue-200">שיא</p>
+                      <p className="tabular-nums text-2xl font-extrabold leading-none text-amber-200 sm:text-3xl">
+                        {bestScore}
+                      </p>
+                    </div>
+                  </>
+                )}
               </div>
-            ))}
 
-            {/* Finished Round Summary */}
-            {phase === 'finished' && (
-              <div className="relative z-20 flex h-full flex-col items-center justify-center bg-[#022159]/85 px-6 text-center text-white backdrop-blur-sm">
-                <p className="text-sm font-bold text-amber-300">סיום סיבוב ההדגמה</p>
-                <h3 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                  תפסת{' '}
-                  <span className="tabular-nums text-amber-300">
-                    {score} {currencyName}
-                  </span>{' '}
-                  ב-30 שניות!
-                </h3>
-                <p className="mt-2 max-w-md text-sm text-blue-100 sm:text-base">
-                  אהבת את התחושה? בערוץ הלוח כל מטבע שתופסים נצבר בארנק האמיתי שלך ומקדם אותך אל
-                  הפרסים הגדולים.
-                </p>
-                <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row">
-                  <a
-                    href={channelUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl bg-gradient-to-l from-amber-400 to-yellow-300 px-6 py-3 text-base font-extrabold text-blue-950 shadow-lg transition-transform hover:-translate-y-0.5"
+              <div className="flex items-center gap-2.5">
+                {phase === 'playing' && (
+                  <button
+                    type="button"
+                    onClick={handleBonusShower}
+                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl bg-amber-400 px-4 py-2 text-base font-extrabold text-blue-950 shadow-sm transition-transform hover:-translate-y-0.5 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   >
-                    <span>בואו לתפוס על אמת בערוץ</span>
-                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  </a>
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    <span>מטר מטבעות!</span>
+                  </button>
+                )}
+                {phase !== 'idle' && (
                   <button
                     type="button"
                     onClick={startRound}
-                    className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border border-white/30 bg-white/10 px-6 py-3 text-base font-bold text-white transition-colors hover:bg-white/20"
+                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-base font-bold text-white transition-colors hover:bg-white/20 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                   >
                     <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    <span>שחקו שוב</span>
+                    <span>שוב</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Live 30s Progress Line */}
+            <div className="h-2 w-full bg-blue-950/80" aria-hidden="true">
+              <div
+                className="h-full bg-gradient-to-l from-yellow-300 via-amber-400 to-amber-500 transition-all duration-500"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+
+            {/* Interactive Playfield */}
+            <div
+              data-testid="coin-arena"
+              className="relative h-[360px] w-full select-none overflow-hidden sm:h-[400px]"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(253,224,71,0.16),transparent_65%)]"
+              />
+
+              {/* Idle Start Overlay */}
+              {phase === 'idle' && (
+                <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center text-white">
+                  <div className="mb-5 flex items-center justify-center gap-5">
+                    <SmartImage
+                      src={ASSETS.coin10}
+                      alt="מטבע 10 אסימונים"
+                      className="animate-coin-orbit h-16 w-16 object-contain drop-shadow-lg sm:h-20 sm:w-20"
+                    />
+                    <SmartImage
+                      src={ASSETS.coin50}
+                      alt="מטבע 50 אסימונים"
+                      className="animate-coin-orbit h-24 w-24 object-contain drop-shadow-[0_12px_24px_rgba(253,224,71,0.5)] sm:h-28 sm:w-28"
+                      style={{ animationDelay: '0.4s' }}
+                    />
+                    <SmartImage
+                      src={ASSETS.coin20}
+                      alt="מטבע 20 אסימונים"
+                      className="animate-coin-orbit h-18 w-18 object-contain drop-shadow-lg sm:h-22 sm:w-22"
+                      style={{ animationDelay: '0.8s' }}
+                    />
+                  </div>
+
+                  <h3 className="text-3xl font-extrabold sm:text-4xl">
+                    מוכנים לתפוס?
+                  </h3>
+
+                  <button
+                    type="button"
+                    onClick={startRound}
+                    data-testid="start-demo-game-btn"
+                    className="mt-6 inline-flex min-h-[60px] cursor-pointer items-center gap-3 whitespace-nowrap rounded-2xl bg-gradient-to-l from-amber-400 via-yellow-300 to-amber-400 px-9 py-4 text-xl font-extrabold text-blue-950 shadow-2xl shadow-amber-500/35 transition-transform duration-150 hover:-translate-y-1 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-2xl"
+                  >
+                    <Play className="h-6 w-6 fill-current" aria-hidden="true" />
+                    <span>נסה לתפוס מטבעות עכשיו!</span>
                   </button>
                 </div>
-              </div>
-            )}
+              )}
+
+              {/* Active Popping Coins */}
+              {phase === 'playing' &&
+                coins.map((coin) => {
+                  const sizeClass =
+                    coin.value === 50
+                      ? 'h-22 w-22 sm:h-26 sm:w-26'
+                      : coin.value === 20
+                        ? 'h-20 w-20 sm:h-22 sm:w-22'
+                        : 'h-18 w-18 sm:h-20 sm:w-20';
+                  return (
+                    <button
+                      key={coin.id}
+                      type="button"
+                      onClick={() => handleCatchCoin(coin)}
+                      data-testid={`coin-btn-${coin.value}`}
+                      aria-label={`תפוס מטבע ${coin.value} ${currencyName}`}
+                      style={{
+                        left: `${coin.xPercent}%`,
+                        top: `${coin.yPercent}%`,
+                      }}
+                      className="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 transition-transform duration-100 hover:scale-115 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                    >
+                      <div className="animate-coin-pop relative flex items-center justify-center">
+                        {coin.value === 50 && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-full bg-amber-300/45 blur-md"
+                          />
+                        )}
+                        <SmartImage
+                          src={getCoinAsset(coin.value)}
+                          alt={`מטבע ${coin.value}`}
+                          className={`relative z-10 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.45)] ${sizeClass}`}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+
+              {/* Catch Sparkles & Big Floating +Score */}
+              {effects.map((effect) => (
+                <div
+                  key={effect.id}
+                  aria-hidden="true"
+                  style={{
+                    left: `${effect.xPercent}%`,
+                    top: `${effect.yPercent}%`,
+                  }}
+                  className="pointer-events-none absolute z-20"
+                >
+                  {SPARKLE_VECTORS.map((vec, idx) => (
+                    <span
+                      key={idx}
+                      style={
+                        {
+                          '--tx': vec.tx,
+                          '--ty': vec.ty,
+                        } as CSSProperties
+                      }
+                      className="animate-sparkle absolute h-3 w-3 rounded-full bg-yellow-300 shadow-[0_0_10px_#fde047]"
+                    />
+                  ))}
+                  <span
+                    dir="ltr"
+                    className={`animate-score-float absolute left-1/2 top-0 whitespace-nowrap font-extrabold drop-shadow-[0_3px_8px_rgba(0,0,0,0.7)] ${
+                      effect.value === 50
+                        ? 'text-4xl text-yellow-300'
+                        : effect.value === 20
+                          ? 'text-3xl text-amber-300'
+                          : 'text-2xl text-white'
+                    }`}
+                  >
+                    +{effect.value}
+                  </span>
+                </div>
+              ))}
+
+              {/* Finished Round Summary */}
+              {phase === 'finished' && (
+                <div className="relative z-20 flex h-full flex-col items-center justify-center bg-[#021d4e]/90 px-6 text-center text-white backdrop-blur-sm">
+                  <h3 className="text-4xl font-extrabold sm:text-5xl">
+                    תפסת{' '}
+                    <span className="tabular-nums text-amber-300">
+                      {score} {currencyName}!
+                    </span>
+                  </h3>
+                  <p className="mt-2 text-lg font-bold text-blue-100 sm:text-xl">
+                    עכשיו בואו לתפוס על אמת בערוץ הלוח
+                  </p>
+                  <div className="mt-6 flex flex-col items-center gap-3.5 sm:flex-row">
+                    <a
+                      href={channelUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[54px] items-center gap-2 whitespace-nowrap rounded-2xl bg-gradient-to-l from-amber-400 to-yellow-300 px-7 py-3 text-xl font-extrabold text-blue-950 shadow-lg transition-transform hover:-translate-y-0.5 hover:scale-105"
+                    >
+                      <span>לערוץ הלוח</span>
+                      <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={startRound}
+                      className="inline-flex min-h-[54px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-2xl border-2 border-white/30 bg-white/10 px-7 py-3 text-xl font-bold text-white transition-colors hover:bg-white/20"
+                    >
+                      <RotateCcw className="h-5 w-5" aria-hidden="true" />
+                      <span>שחקו שוב</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

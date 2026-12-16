@@ -20,16 +20,16 @@ export function ReferralBanner({
       role="status"
       aria-live="polite"
       data-testid="referral-banner"
-      className="border-b border-amber-300/60 bg-gradient-to-l from-amber-400 via-yellow-300 to-amber-300 text-blue-950"
+      className="border-b border-amber-300/60 bg-gradient-to-l from-amber-400 via-yellow-300 to-amber-300 text-blue-950 shadow-md"
     >
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-3 sm:flex-row sm:px-6">
-        <div className="flex items-center gap-3 text-center sm:text-right">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-3.5 sm:flex-row sm:px-6">
+        <div className="flex items-center gap-3.5 text-center sm:text-right">
           <SmartImage
             src={ASSETS.gift}
             alt="מתנת הצטרפות"
-            className="h-9 w-9 shrink-0 object-contain drop-shadow-sm"
+            className="animate-coin-orbit h-11 w-11 shrink-0 object-contain drop-shadow-sm"
           />
-          <p className="text-sm font-bold leading-snug sm:text-base">
+          <p className="text-base font-extrabold leading-snug sm:text-lg">
             הוזמנת ע״י חבר! התחבר לערוץ הלוח וקרא 3 הודעות כדי לקבל{' '}
             <span className="tabular-nums underline decoration-blue-900/40 decoration-2 underline-offset-2">
               {welcomeReward} {currencyName}
@@ -42,7 +42,7 @@ export function ReferralBanner({
           href={channelUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-[#0343aa] px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#022d75] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-950"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-[#0343aa] px-5 py-2.5 text-base font-extrabold text-white shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#022d75] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-950"
           aria-label={`קבל מתנת הצטרפות דרך קוד הפניה ${refCode}`}
         >
           <span>למימוש המתנה</span>

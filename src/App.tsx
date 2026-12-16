@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AmbientBackground } from './components/AmbientBackground';
 import { CampaignRules } from './components/CampaignRules';
 import { CoinCatcherGame } from './components/CoinCatcherGame';
 import { ConfettiCanvas, type ConfettiBurstRequest } from './components/ConfettiCanvas';
@@ -75,7 +76,8 @@ export default function App() {
   const { settings, top_coins, top_refs } = campaign;
 
   return (
-    <div dir="rtl" className="min-h-screen bg-slate-50 text-slate-900">
+    <div dir="rtl" className="relative isolate min-h-screen text-slate-900">
+      <AmbientBackground />
       <ConfettiCanvas burst={confettiBurst} />
 
       <Navbar channelUrl={channelUrl} />
@@ -116,6 +118,7 @@ export default function App() {
           tier10Bonus={settings.tier10_bonus}
           tier20Bonus={settings.tier20_bonus}
           channelUrl={channelUrl}
+          onCelebrate={handleCelebrate}
         />
 
         <LeaderboardSection
