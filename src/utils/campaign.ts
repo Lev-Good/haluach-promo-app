@@ -7,6 +7,18 @@ export const SUPABASE_PUBLISHABLE_KEY =
   'sb_publishable_Kj1n_Y3ZDJjMP_V04_LdFQ_YfIxUq1S';
 
 export const CHANNEL_BASE_URL = 'https://haluach.clickgodev.com/';
+export const PROMO_SHARE_BASE_URL = 'https://haluach-promo.haluach-hub.workers.dev/';
+export const MY_REF_STORAGE_KEY = 'haluach_my_ref_code';
+export const PENDING_REF_STORAGE_KEY = 'haluach_pending_ref_code';
+
+export interface SyncedUserProfile {
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  refCode: string | null;
+  coins: number;
+  referralsCount: number;
+}
 
 export interface CampaignPrize {
   rank: number;
@@ -89,19 +101,33 @@ export const DEFAULT_CAMPAIGN_STATE: CampaignPublicState = {
   server_time: null,
 };
 
+function sanitizeCode(raw: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const cleaned = trimmed.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  return cleaned.length > 0 ? cleaned : null;
+}
+
 /**
  * Extracts and sanitizes the `?ref=CODE` query parameter from a URL search string.
  */
 export function parseReferralCode(search: string): string | null {
   try {
     const params = new URLSearchParams(search);
-    const raw = params.get('ref');
-    if (!raw) return null;
-    const trimmed = raw.trim();
-    if (!trimmed) return null;
-    // Allow alphanumeric, dashes, underscores (up to 64 chars)
-    const cleaned = trimmed.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
-    return cleaned.length > 0 ? cleaned : null;
+    return sanitizeCode(params.get('ref'));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Extracts and sanitizes the `?me=CODE` query parameter representing the user's own referral code.
+ */
+export function parseMeCode(search: string): string | null {
+  try {
+    const params = new URLSearchParams(search);
+    return sanitizeCode(params.get('me'));
   } catch {
     return null;
   }
@@ -113,6 +139,78 @@ export function parseReferralCode(search: string): string | null {
 export function buildChannelUrl(refCode: string | null): string {
   if (!refCode) return CHANNEL_BASE_URL;
   return `${CHANNEL_BASE_URL}?ref=${encodeURIComponent(refCode)}`;
+}
+
+/**
+ * Builds the user's personal referral share link for inviting friends.
+ */
+export function buildPersonalReferralUrl(myRefCode: string): string {
+  return `${PROMO_SHARE_BASE_URL}?ref=${encodeURIComponent(myRefCode)}`;
+}
+
+/**
+ * Builds a pre-filled WhatsApp share link inviting friends with the user's personal referral link.
+ */
+export function buildWhatsAppShareUrl(personalUrl: string): string {
+  const text = `הצטרפו למבצע האסימונים של ערוץ הלוח דרך הקישור שלי וקבלו 50 אסימונים מתנת הצטרפות! ${personalUrl}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+/**
+ * Normalizes the response of Supabase RPC `campaign_register_or_sync` across object/nested/array shapes.
+ */
+export function normalizeSyncedProfile(
+  raw: unknown,
+  fallback: { name: string; email: string; avatarUrl: string | null }
+): SyncedUserProfile {
+  const unwrapped = Array.isArray(raw) ? raw[0] : raw;
+  const root =
+    unwrapped && typeof unwrapped === 'object' ? (unwrapped as Record<string, unknown>) : {};
+  const nested =
+    (root.user && typeof root.user === 'object'
+      ? (root.user as Record<string, unknown>)
+      : root.profile && typeof root.profile === 'object'
+        ? (root.profile as Record<string, unknown>)
+        : root.participant && typeof root.participant === 'object'
+          ? (root.participant as Record<string, unknown>)
+          : root);
+
+  const rawRefCode =
+    typeof nested.ref_code === 'string'
+      ? nested.ref_code
+      : typeof root.ref_code === 'string'
+        ? root.ref_code
+        : typeof nested.referral_code === 'string'
+          ? nested.referral_code
+          : null;
+
+  const rawCoins =
+    typeof nested.coins === 'number'
+      ? nested.coins
+      : typeof root.coins === 'number'
+        ? root.coins
+        : 0;
+
+  const rawRefs =
+    typeof nested.referrals_count === 'number'
+      ? nested.referrals_count
+      : typeof root.referrals_count === 'number'
+        ? root.referrals_count
+        : 0;
+
+  const rawName =
+    typeof nested.name === 'string' && nested.name.trim()
+      ? nested.name.trim()
+      : fallback.name;
+
+  return {
+    name: rawName,
+    email: fallback.email,
+    avatarUrl: fallback.avatarUrl,
+    refCode: sanitizeCode(rawRefCode),
+    coins: Number.isFinite(rawCoins) ? rawCoins : 0,
+    referralsCount: Number.isFinite(rawRefs) ? rawRefs : 0,
+  };
 }
 
 /**

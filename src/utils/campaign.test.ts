@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseReferralCode,
+  parseMeCode,
   buildChannelUrl,
+  buildPersonalReferralUrl,
   computeCountdown,
   padTwo,
   calculateProgressPercent,
   pickRandomCoinValue,
   normalizeCampaignState,
+  normalizeSyncedProfile,
 } from './campaign';
 
 test('parseReferralCode extracts valid ref parameter and rejects empty or invalid values', () => {
@@ -17,6 +20,45 @@ test('parseReferralCode extracts valid ref parameter and rejects empty or invali
   assert.equal(parseReferralCode(''), null);
   assert.equal(parseReferralCode('?other=123'), null);
   assert.equal(parseReferralCode('?ref=CODE<script>'), 'CODEscript');
+});
+
+test('parseMeCode extracts ?me=CODE and buildPersonalReferralUrl formats worker share link', () => {
+  assert.equal(parseMeCode('?me=HL8K2P'), 'HL8K2P');
+  assert.equal(parseMeCode('?ref=OTHER&me=USER_99'), 'USER_99');
+  assert.equal(parseMeCode('?ref=ONLYREF'), null);
+  assert.equal(
+    buildPersonalReferralUrl('HL8K2P'),
+    'https://haluach-promo.haluach-hub.workers.dev/?ref=HL8K2P'
+  );
+});
+
+test('normalizeSyncedProfile handles flat, nested, and array Supabase RPC payloads', () => {
+  const fallback = { name: 'משה', email: 'm@example.com', avatarUrl: 'https://img/a.png' };
+
+  const flat = normalizeSyncedProfile(
+    { ref_code: 'HL8K2P', coins: 250, referrals_count: 3, name: 'משה כהן' },
+    fallback
+  );
+  assert.equal(flat.refCode, 'HL8K2P');
+  assert.equal(flat.coins, 250);
+  assert.equal(flat.referralsCount, 3);
+  assert.equal(flat.name, 'משה כהן');
+
+  const nested = normalizeSyncedProfile(
+    { user: { ref_code: 'NEST99', coins: 120, referrals_count: 1 } },
+    fallback
+  );
+  assert.equal(nested.refCode, 'NEST99');
+  assert.equal(nested.coins, 120);
+  assert.equal(nested.referralsCount, 1);
+  assert.equal(nested.name, 'משה');
+
+  const arr = normalizeSyncedProfile(
+    [{ ref_code: 'ARR77', coins: 50, referrals_count: 0 }],
+    fallback
+  );
+  assert.equal(arr.refCode, 'ARR77');
+  assert.equal(arr.coins, 50);
 });
 
 test('buildChannelUrl attaches ref query only when present', () => {

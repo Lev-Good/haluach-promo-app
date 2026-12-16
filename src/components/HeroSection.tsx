@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Share2 } from 'lucide-react';
 import { ASSETS } from '../constants/assets';
-import { computeCountdown, padTwo } from '../utils/campaign';
+import { computeCountdown, padTwo, type SyncedUserProfile } from '../utils/campaign';
+import { PersonalWalletCard } from './PersonalWalletCard';
 import { SmartImage } from './SmartImage';
 
 interface HeroSectionProps {
@@ -12,6 +12,13 @@ interface HeroSectionProps {
   channelUrl: string;
   refCode: string | null;
   welcomeReward: number;
+  profile: SyncedUserProfile | null;
+  savedMeCode: string | null;
+  isAuthLoading: boolean;
+  isSigningIn: boolean;
+  authError: string | null;
+  onGoogleSignIn: () => void;
+  onSignOut: () => void;
   onCelebrate: (xRatio?: number, yRatio?: number, count?: number) => void;
 }
 
@@ -29,6 +36,13 @@ export function HeroSection({
   channelUrl,
   refCode,
   welcomeReward,
+  profile,
+  savedMeCode,
+  isAuthLoading,
+  isSigningIn,
+  authError,
+  onGoogleSignIn,
+  onSignOut,
   onCelebrate,
 }: HeroSectionProps) {
   const [nowMs, setNowMs] = useState(() => Date.now() + serverTimeOffsetMs);
@@ -173,7 +187,7 @@ export function HeroSection({
             </div>
           </div>
 
-          {/* Welcome Message + Raffle Odds Pitch + GIANT Personal Referral Link CTA */}
+          {/* Welcome Message + Raffle Odds Pitch + Personal Wallet / Google Sign-In */}
           <div className="order-2 text-center lg:order-1 lg:col-span-7 lg:text-right">
             <p className="text-lg font-extrabold text-amber-300 sm:text-xl">
               ברוכים הבאים לערוץ הלוח!
@@ -195,28 +209,21 @@ export function HeroSection({
               )}
             </p>
 
-            {/* GIANT Primary CTA: Get Personal Referral Link */}
+            {/* Personal Wallet Card or Official Google Sign-In Button */}
             <div className="mt-7">
-              <a
-                href={channelUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="hero-primary-cta"
-                className="group relative inline-flex min-h-[68px] w-full items-center justify-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-l from-amber-400 via-yellow-300 to-amber-400 px-6 py-4 text-center text-xl font-extrabold leading-tight text-blue-950 shadow-2xl shadow-amber-500/35 transition-all duration-150 hover:-translate-y-1 hover:scale-[1.02] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-8 sm:text-2xl"
-              >
-                <span
-                  aria-hidden="true"
-                  className="animate-shimmer pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent"
-                />
-                <Share2 className="relative z-10 h-7 w-7 shrink-0" aria-hidden="true" />
-                <span className="relative z-10">
-                  קבלו את הקישור האישי שלכם לצירוף חברים נוספים
-                </span>
-                <ArrowLeft
-                  className="relative z-10 h-7 w-7 shrink-0 transition-transform duration-150 group-hover:-translate-x-1.5"
-                  aria-hidden="true"
-                />
-              </a>
+              <PersonalWalletCard
+                profile={profile}
+                savedMeCode={savedMeCode}
+                isAuthLoading={isAuthLoading}
+                isSigningIn={isSigningIn}
+                authError={authError}
+                currencyName={currencyName}
+                channelUrl={channelUrl}
+                refCode={refCode}
+                onGoogleSignIn={onGoogleSignIn}
+                onSignOut={onSignOut}
+                onCelebrate={onCelebrate}
+              />
             </div>
 
             {/* Live Digital Countdown */}

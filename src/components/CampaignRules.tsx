@@ -114,12 +114,10 @@ export function CampaignRules({
 
             <div className="mt-6">
               <a
-                href={channelUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#personal-link"
                 className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl bg-[#0343aa] px-6 py-3 text-lg font-extrabold text-white shadow-md transition-transform hover:-translate-y-0.5 hover:bg-[#022d75]"
               >
-                <span>לקבלת הקישור האישי</span>
+                <span>לקבלת הקישור האישי שלך</span>
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               </a>
             </div>
