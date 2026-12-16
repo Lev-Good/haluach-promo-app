@@ -1,0 +1,6 @@
+{
+  "name": "מבצע האסימונים של ערוץ הלוח",
+  "description": "דף המבצע האינטראקטיבי של ערוץ הלוח – תופסים מטבעות, מצרפים חברים, עוקבים אחר טבלת המובילים החיה וזוכים בפרסים יוקרתיים.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
